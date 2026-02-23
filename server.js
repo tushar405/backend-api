@@ -4,28 +4,37 @@ const cors = require("cors");
 const app = express();
 app.use(cors());
 
-const PORT = 5000;
-const apikey = "622cf9c4b7b64c3b82874080b0146c29";
+const PORT = process.env.PORT || 5000;
+
+// 🔐 Production safe API key
+const apikey = process.env.API_KEY;
 
 app.get("/news", async (req, res) => {
   const search = req.query.q || "india";
 
   try {
+    if (!apikey) {
+      return res.status(500).json({ error: "API Key not configured" });
+    }
+
     const response = await fetch(
       `https://newsapi.org/v2/everything?q=${search}&apiKey=${apikey}`
     );
 
-    // Agar NewsAPI error return kare
     if (!response.ok) {
       throw new Error(`NewsAPI returned status ${response.status}`);
     }
 
     const data = await response.json();
-    res.json(data); // frontend ko JSON bhej do
+
+    // Only send articles array to frontend
+    res.json(data.articles || []);
   } catch (error) {
-    console.error(error); // console me exact error dekho
+    console.error("Server Error:", error.message);
     res.status(500).json({ error: error.message });
   }
 });
 
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
